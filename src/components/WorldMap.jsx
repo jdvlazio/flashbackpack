@@ -211,9 +211,9 @@ export default function WorldMap({ onSelect, hot, onHot }) {
         </svg>
       )}
       <div className="map-zoom">
-        <button type="button" aria-label="Acercar" onClick={() => zoomBy(1.6)}>+</button>
-        <button type="button" aria-label="Alejar" onClick={() => zoomBy(1 / 1.6)}>−</button>
-        <button type="button" aria-label="Restablecer vista" onClick={() => fly(null)}>⤢</button>
+        <button type="button" aria-label="Acercar" onClick={() => zoomBy(1.6)}><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></button>
+        <button type="button" aria-label="Alejar" onClick={() => zoomBy(1 / 1.6)}><svg viewBox="0 0 24 24"><path d="M4 12h16" /></svg></button>
+        <button type="button" aria-label="Restablecer vista" onClick={() => fly(null)}><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg></button>
       </div>
       {data && (
         <div className="map-conts" role="group" aria-label="Acercar a un continente">

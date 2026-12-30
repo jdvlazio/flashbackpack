@@ -3,6 +3,7 @@ import { rhythm } from '../lib/rhythm.js'
 import Photo from './Photo.jsx'
 import { cloudinary } from '../lib/cloudinary.js'
 import { REAL_PHOTOS } from '../data/photos.js'
+import { COVERS } from '../data/covers.js'
 import { flagToAlpha2 } from '../lib/flags.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 
@@ -27,6 +28,7 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
   const blocks = useMemo(() => box ? rhythm(photos.map(p => p.w && p.h ? p.w / p.h : ars[p.u] || 1.5), box.w, gap, Math.max(box.h * 0.82, 420)) : [], [photos, box, ars, gap])
   // Cabecera: se recoge con el desplazamiento (--p de 0 a 1).
   const onScroll = e => { const h = headRef.current; h.style.setProperty('--p', Math.min(1, e.currentTarget.scrollTop / parseFloat(getComputedStyle(h).getPropertyValue('--fold')))) }
+  const cover = COVERS[next.id] || REAL_PHOTOS[next.id][0]
   const a2 = flagToAlpha2(active.country.flag)
   return (
     <div
@@ -78,7 +80,7 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
             <span className="g-next-name">{next.name}</span>
             <svg viewBox="0 0 24 24"><path d="M3 12h18M14 5l7 7-7 7" /></svg>
             </span>
-            <img className="g-next-ph" loading="lazy" alt="" src={cloudinary(REAL_PHOTOS[next.id][0], 'w_800,c_limit')} srcSet={`${cloudinary(REAL_PHOTOS[next.id][0], 'w_800,c_limit')} 800w, ${cloudinary(REAL_PHOTOS[next.id][0], 'w_1600,c_limit')} 1600w`} sizes="(max-width: 768px) 92vw, 760px" />
+            <img className="g-next-ph" loading="lazy" alt="" src={cloudinary(cover, 'w_800,c_limit')} srcSet={`${cloudinary(cover, 'w_800,c_limit')} 800w, ${cloudinary(cover, 'w_1600,c_limit')} 1600w`} sizes="(max-width: 768px) 92vw, 760px" />
           </button>
         )}
       </div>

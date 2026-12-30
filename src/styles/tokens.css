@@ -33,7 +33,7 @@
   --btn-bg-2:   rgba(26,24,20,0.85);
 
   /* Mapa */
-  --map-bg:     #100f0d;  /* océano / fondo */
+  --map-bg: transparent;  /* océano / fondo */
   --map-border: #100e0b;  /* junta de sombra: MÁS oscuro que la tierra (separa sin brillar) */
 
   /* Diferenciación por continente — relleno en tonos MUY apagados (toque de
