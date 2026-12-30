@@ -60,6 +60,10 @@ button:focus:not(:focus-visible) { outline: none; }
   transition: border-color 0.12s, color 0.12s; backdrop-filter: blur(4px);
 }
 .map-zoom button:hover { border-color: var(--accent); color: var(--accent); }
+/* Continentes: un toque lleva el mapa hasta allí */
+.map-conts { position: absolute; left: 0; right: 0; bottom: 20px; z-index: 8; display: flex; justify-content: center; gap: 12px; pointer-events: none; }
+.map-conts button { pointer-events: auto; padding: 12px; background: none; border: 0; cursor: pointer; font: 400 15px/1 var(--font-body); color: var(--c-muted-2); text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg); transition: color 0.2s ease; }
+.map-conts button:hover { color: var(--fg); } .map-conts button.on { color: var(--accent); }
 .map-tip {
   position: fixed; display: none; pointer-events: none; z-index: 10;
   background: rgba(12,12,13,0.95); border: 1px solid rgba(245,166,35,0.5); border-radius: 8px;
@@ -68,7 +72,8 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 
 /* Banderas SVG del pasaporte (nítidas, consistentes con el mapa) */
-.pflag { width: 30px; height: 22px; object-fit: cover; border-radius: 2px; border: 0.5px solid rgba(244,241,234,0.12); transition: transform 0.14s ease, box-shadow 0.14s ease; }
+.pname { font-size: 12px; } .pyear { font-size: 11px; margin-top: -4px; }
+.pflag { width: 52px; height: 38px; object-fit: cover; border-radius: 3px; border: 0.5px solid rgba(244,241,234,0.12); transition: transform 0.14s ease, box-shadow 0.14s ease; }
 .pflag-np { object-fit: contain; border: none; box-shadow: none; }   /* Nepal: forma real, sin caja */
 
 /* Hover del pasaporte: nombre ámbar + bandera que se eleva */
@@ -95,7 +100,10 @@ button:focus:not(:focus-visible) { outline: none; }
 .g-head svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; }
 
 /* Final de galería: siguiente país */
-.g-next { display: flex; align-items: center; gap: 24px; width: 100%; margin-top: 72px; padding: 0; background: none; border: 0; color: var(--fg); text-align: left; cursor: pointer; }
+.g-next-id { display: flex; align-items: center; gap: 24px; flex: 1; min-width: 0; }
+.g-next-ph { display: block; width: 56%; max-height: 62vh; aspect-ratio: auto 4/3; object-fit: contain; object-position: 100% 0; transition: filter 0.4s ease; filter: brightness(0.8); }
+.g-next:hover .g-next-ph { filter: none; }
+.g-next { display: flex; align-items: center; gap: 48px; width: 100%; margin-top: 96px; padding: 0; background: none; border: 0; color: var(--fg); text-align: left; cursor: pointer; }
 .g-next-name { font: 700 clamp(1.75rem, 4vw, 3rem)/1 var(--font-display); letter-spacing: -0.02em; transition: color 0.2s ease; }
 .g-next svg { width: 32px; height: 32px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 1.2; flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
 .g-next:hover .g-next-name { color: var(--accent); }
@@ -126,6 +134,14 @@ button:focus:not(:focus-visible) { outline: none; }
 .closing .lb-ui { opacity: 0 !important; transition-duration: 0.15s; }
 .lb-img { position: absolute; inset: 0; margin: auto; max-width: var(--lb-maxw); max-height: var(--lb-maxh); cursor: zoom-in; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
 .lb-img.in { animation: lbin 0.5s ease; z-index: 1; }
+.lb-img.in { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(calc(1 - 0.25 * var(--away, 0))); }
+.lb-img.side { transform: translateX(calc(var(--dx, 0px) + var(--s) * (100vw + 24px))); }
+.lb-img.before { --s: -1; } .lb-img.after { --s: 1; }
+.drag .lb-ui { transition: none; }
+.drag .lb-img { transition: none !important; }
+.swiped .lb-img.in { animation: none; }
+.lb-ui { opacity: calc(1 - 4 * var(--away, 0)); }
+.lb-bg { opacity: calc(1 - 0.8 * var(--away, 0)); }
 .lb-img.out { animation: lbout 0.5s ease forwards; pointer-events: none; }
 .lb-ph { position: absolute; inset: 0; margin: auto; overflow: hidden; }
 .lb-ph img { width: 100%; height: 100%; object-fit: cover; }
@@ -163,8 +179,12 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
   /* Header compact on mobile */
   header { padding: 24px 16px 4px !important; }
   .stats { padding-bottom: 8px; }
+  .map-conts { bottom: 12px; gap: 4px; }
+  .pflag { width: 48px; height: 35px; }
   .g-inner { padding: 0 16px 64px; }
-  .g-next { gap: 16px; margin-top: 48px; }
+  .g-next { flex-direction: column-reverse; align-items: stretch; gap: 20px; margin-top: 56px; }
+  .g-next-id { gap: 16px; }
+  .g-next-ph { max-width: 100%; max-height: none; width: 100%; }
   .g-head { --h: 88px; --fold: 34px; --in: 20px; }
   .g-id { gap: 16px; transform: scale(calc(1 - 0.35 * var(--p))); bottom: calc(var(--in) - 9px * var(--p)); }
   .g-head button { margin-bottom: calc(20px - 17px * var(--p)); }

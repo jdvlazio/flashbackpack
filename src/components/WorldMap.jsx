@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { select } from 'd3-selection'
 import { zoom, zoomIdentity } from 'd3-zoom'
-import { VISITED } from '../data/countries.js'
+import 'd3-transition'
+import { VISITED, CONTINENT_ORDER } from '../data/countries.js'
 import { flagToAlpha2 } from '../lib/flags.js'
 import { spread } from '../lib/spread.js'
 
@@ -99,6 +100,7 @@ export default function WorldMap({ onSelect, hot, onHot }) {
       .scaleExtent([1, 24]) // zoom alto: permite separar pares muy juntos (Israel/Palestina)
       .translateExtent([[0, 0], [data.width, data.height]])
       .on('zoom', e => {
+        if (e.sourceEvent) setCont(null)
         gRef.current.setAttribute('transform', e.transform.toString())
         lastTfRef.current = e.transform
         positionPins(e.transform)
@@ -110,7 +112,23 @@ export default function WorldMap({ onSelect, hot, onHot }) {
   }, [data])
 
   const zoomBy = k => { if (zoomRef.current) zoomRef.current.scaleBy(select(svgRef.current), k) }
-  const zoomReset = () => { if (zoomRef.current) zoomRef.current.transform(select(svgRef.current), zoomIdentity) }
+
+  // Viajar a un continente: encuadra sus países visitados (Rusia aparte: su
+  // centro cae en Siberia y alejaría Europa). Repetir el toque vuelve al mundo.
+  const [cont, setCont] = useState(null)
+  const fly = name => {
+    const sel = select(svgRef.current), z = zoomRef.current
+    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100
+    if (!name || name === cont) { setCont(null); sel.transition().duration(ms).call(z.transform, zoomIdentity); return }
+    const c = pins.filter(p => VISITED_BY_ISO[p.iso].continent === name && p.iso !== '643').map(p => p.cen)
+    const xs = c.map(p => p[0]), ys = c.map(p => p[1]), pad = data.width * 0.025
+    const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad * 1.4, y1 = Math.max(...ys) + pad
+    const r = svgRef.current.getBoundingClientRect(), s = pinScaleRef.current
+    const vh = Math.min(data.height, r.height * s), low = 28 * s   // sitio para los nombres de abajo
+    const k = Math.min(9, c.length === 1 ? 3.2 : Math.min(data.width / (x1 - x0), (vh - 2 * low) / (y1 - y0)) * 0.9)
+    setCont(name)
+    sel.transition().duration(ms).call(z.transform, zoomIdentity.translate(data.width / 2, data.height / 2 - low).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2))
+  }
 
   const moveTip = (e, c) => {
     const t = tipRef.current; if (!t) return
@@ -195,8 +213,15 @@ export default function WorldMap({ onSelect, hot, onHot }) {
       <div className="map-zoom">
         <button type="button" aria-label="Acercar" onClick={() => zoomBy(1.6)}>+</button>
         <button type="button" aria-label="Alejar" onClick={() => zoomBy(1 / 1.6)}>−</button>
-        <button type="button" aria-label="Restablecer vista" onClick={zoomReset}>⤢</button>
+        <button type="button" aria-label="Restablecer vista" onClick={() => fly(null)}>⤢</button>
       </div>
+      {data && (
+        <div className="map-conts" role="group" aria-label="Acercar a un continente">
+          {CONTINENT_ORDER.filter(n => VISITED.some(v => v.continent === n)).map(n => (
+            <button key={n} type="button" aria-pressed={cont === n} className={cont === n ? 'on' : ''} onClick={() => fly(n)}>{n}</button>
+          ))}
+        </div>
+      )}
       <div ref={tipRef} className="map-tip" />
     </div>
   )

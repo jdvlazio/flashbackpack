@@ -1,6 +1,8 @@
 import { useRef, useState, useLayoutEffect, useMemo } from 'react'
 import { rhythm } from '../lib/rhythm.js'
 import Photo from './Photo.jsx'
+import { cloudinary } from '../lib/cloudinary.js'
+import { REAL_PHOTOS } from '../data/photos.js'
 import { flagToAlpha2 } from '../lib/flags.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 
@@ -71,9 +73,12 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
         </div>
         {photos.length > 0 && next && (
           <button className="g-next" onClick={onNext} aria-label={`Siguiente país: ${next.name}`}>
+            <span className="g-next-id">
             <img className={`g-flag${flagToAlpha2(next.flag) === 'np' ? ' g-flag-np' : ''}`} src={`${BASE}flags/${flagToAlpha2(next.flag)}.svg`} alt="" />
             <span className="g-next-name">{next.name}</span>
             <svg viewBox="0 0 24 24"><path d="M3 12h18M14 5l7 7-7 7" /></svg>
+            </span>
+            <img className="g-next-ph" loading="lazy" alt="" src={cloudinary(REAL_PHOTOS[next.id][0], 'w_800,c_limit')} srcSet={`${cloudinary(REAL_PHOTOS[next.id][0], 'w_800,c_limit')} 800w, ${cloudinary(REAL_PHOTOS[next.id][0], 'w_1600,c_limit')} 1600w`} sizes="(max-width: 768px) 92vw, 760px" />
           </button>
         )}
       </div>
