@@ -16,6 +16,15 @@ html { scrollbar-width: thin; scrollbar-color: #2e2a22 transparent; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 button:focus:not(:focus-visible) { outline: none; }
 
+/* Portada: cabecera, lista de países y mapa fijo y entero en pantalla */
+.stats { text-align: center; padding: 0 24px 24px; }
+.stats p { font-size: 13px; line-height: 1.4; color: var(--c-dim-2); }
+.stats span { margin: 0 4px; }
+#sidebar { width: 384px; flex-shrink: 0; padding: 0 8px 64px 24px; }
+.pcont { padding-bottom: 40px; }
+.pcont h2 { font: 400 17px/1.2 var(--font-display); margin: 0 0 16px 8px; }
+#map-wrapper { position: sticky; top: 0; align-self: flex-start; height: calc(100vh - 160px); min-height: 420px; }
+
 #flashback-map { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
 
 /* Mapa SVG */
@@ -56,12 +65,11 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 
 /* Banderas SVG del pasaporte (nítidas, consistentes con el mapa) */
-.pflag { width: 30px; height: 22px; object-fit: cover; border-radius: 3px; border: 0.5px solid rgba(244,241,234,0.12); box-shadow: 0 1px 3px rgba(0,0,0,0.45); transition: transform 0.14s ease, box-shadow 0.14s ease; }
+.pflag { width: 30px; height: 22px; object-fit: cover; border-radius: 2px; border: 0.5px solid rgba(244,241,234,0.12); transition: transform 0.14s ease, box-shadow 0.14s ease; }
 .pflag-np { object-fit: contain; border: none; box-shadow: none; }   /* Nepal: forma real, sin caja */
 
-/* Hover del pasaporte: tinte ámbar + nombre ámbar + bandera que se eleva */
+/* Hover del pasaporte: nombre ámbar + bandera que se eleva */
 .passport-flag span { transition: color 0.12s; }
-.passport-flag:hover { background: rgba(245,166,35,0.10) !important; }
 .passport-flag:hover .pname { color: var(--accent) !important; }
 .passport-flag:hover .pflag { transform: translateY(-2px); box-shadow: 0 4px 9px rgba(0,0,0,0.5); }
 .passport-flag:hover .pflag-np { box-shadow: none; }
@@ -69,28 +77,52 @@ button:focus:not(:focus-visible) { outline: none; }
 .passport-flag:hover .revisit { fill: var(--accent) !important; }
 
 /* Galería: filas justificadas (cada foto crece según su proporción) + blur-up */
-.gallery-grid { display: flex; flex-wrap: wrap; gap: 6px; --row-h: 230px; }
+.g-inner { max-width: 1440px; margin: 0 auto; padding: 0 40px 96px; outline: none; }
+.g-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 24px; padding: 32px 0; background: var(--bg); }
+.g-flag { width: 98px; height: 72px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.g-flag-np { width: auto; object-fit: contain; }   /* Nepal: forma real, sin recorte */
+.g-title { flex: 1; min-width: 0; }
+.g-title h2 { font: 700 clamp(1.75rem, 4vw, 3rem)/1 var(--font-display); letter-spacing: -0.02em; margin: 0 0 8px; }
+.g-title p { font-size: 14px; color: var(--c-dim); }
+.g-head button { width: 48px; height: 48px; margin-right: -12px; display: grid; place-items: center; background: none; border: 0; color: var(--fg); cursor: pointer; flex-shrink: 0; }
+.g-head svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+
+/* --row-max: cuánto puede crecer una foto para cerrar su fila */
+.gallery-grid { display: flex; flex-wrap: wrap; gap: 12px; --row-h: 270px; --row-max: 1.6; }
 .gphoto {
   position: relative; min-width: 0; padding: 0; border: none; cursor: zoom-in;
-  border-radius: 4px; overflow: hidden;
+  border-radius: 2px; overflow: hidden;
+  animation: rise 0.7s cubic-bezier(0.16,1,0.3,1) backwards; animation-delay: calc(var(--i) * 40ms);  /* entrada escalonada */
   background: var(--img-bg) center / cover no-repeat;  /* aquí va el mini-borroso (LQIP) */
 }
 .gphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.5s ease, transform 0.45s ease, filter 0.2s ease; }
-.gphoto:hover img { transform: scale(1.05); filter: brightness(1.06); }   /* zoom sutil dentro del marco */
+.gphoto:hover img { transform: scale(1.015); filter: brightness(1.06); }   /* zoom sutil dentro del marco */
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 .gphoto-err { display: flex; align-items: center; justify-content: center; color: var(--c-dim); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; }
 
-/* Lightbox: visor grande, blur-up y pie con país/año/contador.
-   La caja se dimensiona por proporción (--lb-maxw/h) → el blur llena el espacio
-   correcto antes de cargar (sin recuadro pequeño ni salto). */
-.lb-overlay { --lb-maxw: 90vw; --lb-maxh: 86vh; }
-.lb-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; }
-.lb-blur { filter: blur(14px); pointer-events: none; transition: opacity 0.4s ease; }
-.lb-img { max-width: var(--lb-maxw); max-height: var(--lb-maxh); object-fit: contain; border-radius: 4px; display: block; }
-.lb-cap { position: absolute; bottom: 1.3rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.9rem; font-family: var(--font-body); font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--c-muted-2); white-space: nowrap; }
-.lb-count { color: var(--c-dim); }
-/* Aparición suave de cada foto del visor (la nítida revela sobre el borroso) */
-@keyframes lbfade { from { opacity: 0; } to { opacity: 1; } }
-.lb-layer:not(.lb-blur), .lb-img { animation: lbfade 0.32s ease; }
+/* Visor: escenario fijo. La foto nueva se funde sobre la anterior y los
+   controles se retiran sin actividad (.idle). */
+.lb-overlay {
+  --lb-maxw: calc(100vw - 160px); --lb-maxh: calc(100vh - 136px);
+  position: fixed; inset: 0; z-index: 2000; background: var(--bg); overflow: hidden;
+  outline: none; touch-action: none; animation: lbin 0.3s ease;
+}
+.lb-img { position: absolute; inset: 0; margin: auto; max-width: var(--lb-maxw); max-height: var(--lb-maxh); cursor: zoom-in; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
+.lb-img.in { animation: lbin 0.5s ease; z-index: 1; }
+.lb-img.out { animation: lbout 0.5s ease forwards; pointer-events: none; }
+.lb-ph { position: absolute; inset: 0; margin: auto; overflow: hidden; }
+.lb-ph img { width: 100%; height: 100%; object-fit: cover; filter: blur(14px); transform: scale(1.1); }
+@keyframes lbin { from { opacity: 0; } }
+@keyframes lbout { to { opacity: 0; } }
+.lb-ui { z-index: 2; position: absolute; color: var(--fg); transition: opacity 0.4s ease; }
+button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; place-items: center; }
+.lb-ui svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+.lb-close { top: 12px; right: 16px; width: 48px; height: 48px; }
+.lb-nav { top: 50%; margin-top: -48px; width: 72px; height: 96px; }
+.lb-nav.prev { left: 0; } .lb-nav.next { right: 0; }
+.lb-cap { bottom: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 24px; font-size: 13px; line-height: 1.4; color: var(--c-muted-2); pointer-events: none; font-variant-numeric: tabular-nums; }
+.lb-overlay.idle, .lb-overlay.idle .lb-img { cursor: none; }
+.lb-overlay.idle .lb-ui:not(:focus-visible) { opacity: 0; }
 
 @keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
 @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
@@ -100,16 +132,19 @@ button:focus:not(:focus-visible) { outline: none; }
   #main-layout { flex-direction: column !important; height: auto !important; }
   /* Map: fixed height, movido ARRIBA del pasaporte (order) — es el elemento estrella.
      Solo reordena visualmente; el orden del DOM y el layout desktop no cambian. */
-  #map-wrapper { min-height: 45vh !important; height: 45vh !important; flex: none !important; order: -1 !important; }
+  #map-wrapper { position: relative; align-self: stretch; min-height: 45vh !important; height: 45vh !important; flex: none !important; order: -1 !important; }
   #flashback-map { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
   /* Sidebar: full width below map, horizontal scrolling grid */
-  #sidebar { width: 100% !important; border-right: none !important; overflow-y: visible !important; }
+  #sidebar { width: 100%; padding: 40px 16px 96px; }
   /* Header compact on mobile */
-  header { padding: 1.2rem 1rem 0.8rem !important; }
+  header { padding: 24px 16px 4px !important; }
+  .stats { padding-bottom: 8px; }
   /* Gallery: filas más bajas en móvil */
-  .gallery-grid { --row-h: 150px !important; }
-  /* Lightbox arrows: bigger touch targets on mobile */
-  .lb-arrow { width: 52px !important; height: 52px !important; }
+  .gallery-grid { gap: 8px; --row-h: 140px; --row-max: 3; }
+  .g-inner { padding: 0 16px 96px; }
+  .g-head { padding: 20px 0; gap: 16px; }
+  .g-flag { width: 66px; height: 48px; }
+  .g-flag-np { width: auto; }
   /* Sidebar grid: 4 columns on mobile too but smaller */
   .passport-grid { grid-template-columns: repeat(4, 1fr) !important; }
 }
@@ -118,5 +153,9 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 
 @media (max-width: 768px) {
-  .lb-overlay { --lb-maxw: 94vw; --lb-maxh: 80vh; }
+  .lb-overlay { --lb-maxw: 100vw; --lb-maxh: calc(100dvh - 136px); }
+  .lb-nav { display: none; }   /* se pasa deslizando */
+}
+@media (prefers-reduced-motion: reduce) {
+  .gphoto, .lb-overlay, .lb-img { animation-delay: 0s !important; } .gphoto, .lb-overlay, .lb-img { animation-duration: 1ms !important; transition: none !important; }
 }

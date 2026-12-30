@@ -29,9 +29,9 @@ export default function Stats() {
   }, [])
 
   return (
-    <div style={{ textAlign: 'center', padding: '0.6rem 2rem' }}>
-      <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.65rem', color: 'var(--c-dim-2)', letterSpacing: '0.2em', textTransform: 'uppercase', margin: 0 }}>
-        {totalC} países <span style={{ color: 'var(--accent)' }}>·</span> {conts} continentes <span style={{ color: 'var(--accent)' }}>·</span> {photos} fotos
+    <div className="stats">
+      <p>
+        {totalC} países <span>·</span> {conts} continentes <span>·</span> {photos} fotos
       </p>
     </div>
   )

@@ -69,12 +69,12 @@ export default function App() {
   const next = () => { const i = photos.indexOf(lightbox); if (i < photos.length - 1) setLightbox(photos[i + 1]) }
 
   return (
-    <div style={{ background: 'var(--bg)', minHeight: '100vh', color: 'var(--fg)', fontFamily: 'var(--font-body)', overflowX: 'hidden' }}>
+    <div style={{ background: 'var(--bg)', minHeight: '100vh', color: 'var(--fg)', fontFamily: 'var(--font-body)', overflowX: 'clip' }}>
       <Header />
       <Stats />
       <div id="main-layout" style={{ display: 'flex', alignItems: 'stretch', position: 'relative' }}>
         <Passport onSelect={navOpen} />
-        <div id="map-wrapper" style={{ flex: 1, position: 'relative', minHeight: '500px', background: 'var(--bg)' }}>
+        <div id="map-wrapper" style={{ flex: 1, background: 'var(--bg)' }}>
           <WorldMap onSelect={navOpen} />
         </div>
       </div>

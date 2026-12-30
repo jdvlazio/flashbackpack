@@ -4,13 +4,13 @@ const word = { fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem,5vw,3.
 
 export default function Header() {
   return (
-    <header style={{ padding: '2rem 2rem 1.2rem', textAlign: 'center' }}>
+    <header style={{ padding: '32px 24px 8px', textAlign: 'center' }}>
       <div style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
         <span style={{ ...word, color: 'var(--fg)' }}>FLASH</span>
         <span style={{ ...word, color: 'var(--accent)' }}>BACK</span>
         <span style={{ ...word, color: 'var(--fg)' }}>PACK</span>
       </div>
-      <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.68rem', fontWeight: 400, color: 'var(--c-dim)', letterSpacing: '0.28em', textTransform: 'uppercase', margin: 0 }}>
+      <p style={{ fontSize: '15px', lineHeight: 1.4, color: 'var(--c-muted-2)', letterSpacing: '0.02em', margin: '8px 0 0' }}>
         {PROFILE.name}
       </p>
     </header>
