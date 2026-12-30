@@ -1,5 +1,6 @@
 import { useRef, useState, useLayoutEffect, useMemo } from 'react'
 import { rhythm } from '../lib/rhythm.js'
+import { flyIn, flyOut } from '../lib/flagflight.js'
 import Photo from './Photo.jsx'
 import { cloudinary } from '../lib/cloudinary.js'
 import { REAL_PHOTOS } from '../data/photos.js'
@@ -24,6 +25,13 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // La bandera llega volando desde donde se tocó y vuelve allí al cerrar.
+  const flagRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = flagRef.current
+    flyIn(el, active.id)
+    return () => flyOut(el, active.id)
+  }, [])
   const gap = box && box.w < 640 ? 8 : 12
   const blocks = useMemo(() => box ? rhythm(photos.map(p => p.w && p.h ? p.w / p.h : ars[p.u] || 1.5), box.w, gap, Math.max(box.h * 0.82, 420)) : [], [photos, box, ars, gap])
   // Cabecera: se recoge con el desplazamiento (--p de 0 a 1).
@@ -32,7 +40,8 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
   const a2 = flagToAlpha2(active.country.flag)
   return (
     <div
-      style={{ position: 'fixed', inset: 0, background: 'var(--bg)', zIndex: 1000, overflowY: 'auto', animation: 'fadeIn 0.2s ease' }}
+      className="g-over"
+      style={{ position: 'fixed', inset: 0, background: 'var(--bg)', zIndex: 1000, overflowY: 'auto' }}
       onClick={onClose}
       onScroll={onScroll}
     >
@@ -47,10 +56,10 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
       >
         <div className="g-head" ref={headRef}>
           <div className="g-id">
-          <img className={`g-flag${a2 === 'np' ? ' g-flag-np' : ''}`} src={`${BASE}flags/${a2}.svg`} alt="" />
+          <img ref={flagRef} className={`g-flag${a2 === 'np' ? ' g-flag-np' : ''}`} src={`${BASE}flags/${a2}.svg`} alt="" />
           <div className="g-title">
             <h2>{active.country.name}</h2>
-            <p>{`${active.country.year ? `${active.country.year}, ` : ''}${photos.length} fotos`}</p>
+            <p>{`${active.country.year ? `${active.country.year}, ` : ''}${photos.length || REAL_PHOTOS[active.id].length} fotos`}</p>
           </div>
           </div>
           <button onClick={onClose} aria-label="Cerrar galería">
@@ -65,8 +74,8 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
             }
             const [x, y, z] = bl.items
             return (
-              <div key={photos[bl.items[0].i].u} className="g-row" style={{ gap }}>
-                {bl.type === 'row' && bl.items.map(cell)}
+              <div key={photos[bl.items[0].i].u} className={`g-row${bl.type === 'solo' ? ' g-solo' : ''}`} style={{ gap }}>
+                {(bl.type === 'row' || bl.type === 'solo') && bl.items.map(cell)}
                 {bl.type === 'left' && <>{cell(x)}<div className="g-col" style={{ gap }}>{cell(y)}{cell(z)}</div></>}
                 {bl.type === 'right' && <><div className="g-col" style={{ gap }}>{cell(x)}{cell(y)}</div>{cell(z)}</>}
               </div>

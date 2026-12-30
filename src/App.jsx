@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { loadPhotos } from './data/photos.js'
 import { COUNTRY_BY_SLUG, VISITED, CONTINENT_ORDER } from './data/countries.js'
+import { remember } from './lib/flagflight.js'
 import Header from './components/Header.jsx'
 import Stats from './components/Stats.jsx'
 import Passport from './components/Passport.jsx'
@@ -25,6 +26,7 @@ export default function App() {
   const [photos, setPhotos] = useState([])
   const [lightbox, setLightbox] = useState(null)
   const [hot, setHot] = useState(null)   // país señalado en la lista o en el mapa
+  const [cont, setCont] = useState(null)   // continente al que viajó el mapa
   const onHot = id => { if (matchMedia('(hover: hover)').matches) setHot(id) }
   const closeViewer = useRef(() => {})   // cierre animado del visor (lo usa Escape)
 
@@ -52,7 +54,8 @@ export default function App() {
   }, [])
 
   // Abrir una galería = navegar a /slug (entra en el historial → "atrás" cierra).
-  const navOpen = sel => {
+  const navOpen = (sel, where) => {
+    remember(sel.id, where)
     setActive(sel)
     window.history.pushState({ slug: sel.country.slug }, '', '/' + sel.country.slug)
     applyMeta(sel.country)
@@ -89,9 +92,9 @@ export default function App() {
       <Header />
       <Stats />
       <div id="main-layout" style={{ display: 'flex', alignItems: 'stretch', position: 'relative' }}>
-        <Passport hot={hot} onHot={onHot} onSelect={navOpen} />
+        <Passport hot={hot} onHot={onHot} onSelect={sel => navOpen(sel, 'list')} cont={cont} />
         <div id="map-wrapper" style={{ flex: 1, background: 'var(--bg)' }}>
-          <WorldMap hot={hot} onHot={onHot} onSelect={navOpen} />
+          <WorldMap hot={hot} onHot={onHot} onSelect={sel => navOpen(sel, 'map')} cont={cont} setCont={setCont} />
         </div>
       </div>
       {active && <GalleryModal key={active.id} next={nextCountry(active.country)} onNext={navNext} active={active} photos={photos} onClose={navClose} onOpenLightbox={setLightbox} />}

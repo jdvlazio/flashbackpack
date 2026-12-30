@@ -156,9 +156,9 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
 /* Tira de miniaturas */
 .lb-strip { left: 0; right: 0; bottom: 14px; height: 40px; overflow: hidden; }
 .lb-strip > div { position: absolute; left: 50%; height: 100%; display: flex; gap: 4px; transition: transform 0.5s cubic-bezier(0.32,0.72,0,1); }
-.lb-strip button { flex: none; height: 100%; padding: 0; border: 0; background: var(--img-bg); cursor: pointer; opacity: 0.35; transition: opacity 0.3s ease; }
-.lb-strip button:hover { opacity: 0.7; } .lb-strip button.on { opacity: 1; }
-.lb-strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lb-strip button { flex: none; height: 100%; padding: 0; border: 0; background: var(--bg); cursor: pointer; }
+.lb-strip button:hover img { opacity: 0.75; } .lb-strip button.on img { opacity: 1; }
+.lb-strip img { opacity: 0.4; transition: opacity 0.3s ease; display: block; width: 100%; height: 100%; object-fit: cover; }
 .lb-cap { top: 26px; left: 24px; display: flex; gap: 24px; font-size: 13px; line-height: 1.4; color: var(--c-muted-2); pointer-events: none; font-variant-numeric: tabular-nums; }
 .lb-overlay.idle, .lb-overlay.idle .lb-img { cursor: none; }
 .lb-overlay.idle .lb-ui:not(:focus-visible) { opacity: 0; }
@@ -205,4 +205,32 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
 }
 
 /* Cambiar este número da un nombre nuevo al CSS publicado (2026-12-30: había copias dañadas en caché). */
-:root { --css-rev: 2; }
+:root { --css-rev: 3; }
+
+.g-over { animation: gfade 0.2s ease; }
+.g-over { animation-duration: 0.36s; }
+@keyframes gfade { from { background-color: transparent; } }
+.g-over > .g-inner { animation: none; }
+.g-id > img { transform-origin: 0 0; position: relative; z-index: 3; }
+.g-over .g-title, .g-over .g-head button { animation: lbin 0.5s 0.12s ease backwards; }
+.fly-veil { position: fixed; inset: 0; z-index: 1000; background: var(--bg); pointer-events: none; }
+.fly-flag { position: fixed; z-index: 1001; object-fit: cover; border-radius: 4px; transform-origin: 0 0; pointer-events: none; }
+
+/* Respiro */
+.g-solo { justify-content: center; margin: 56px 0; }
+
+/* Lista y mapa juntos */
+.pcont { transition: opacity 0.4s ease; }
+@media (min-width: 769px) { #sidebar.at .pcont:not(.here):not(:hover) { opacity: 0.25; } }
+
+/* Visor a toda pantalla: la foto ocupa todo el alto y los controles van encima */
+@media (min-width: 769px) {
+  .lb-overlay { --lb-maxw: 100vw; --lb-maxh: 100vh; }
+  .lb-overlay::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 0.4s ease; background: linear-gradient(rgba(12,12,13,0.6), transparent 96px, transparent calc(100% - 130px), rgba(12,12,13,0.75)); }
+  .lb-overlay:is(.idle, .closing)::after { opacity: 0; }
+  .lb-cap { color: var(--fg); }
+  .lb-ui svg { filter: drop-shadow(0 0 6px rgba(0,0,0,0.6)); }
+}
+@media (min-width: 769px) {
+  #flashback-map > svg { -webkit-mask-image: linear-gradient(#000 calc(100% - 140px), transparent); mask-image: linear-gradient(#000 calc(100% - 140px), transparent); }
+}

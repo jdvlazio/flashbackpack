@@ -1,7 +1,7 @@
 // Maqueta de galería con ritmo editorial. Alterna filas y bloques (una foto
 // grande + dos apiladas) SIN recortar: los tamaños salen de las proporciones.
-// Devuelve bloques: { type: 'row' | 'left' | 'right', h, items: [{ i, w, h }] }.
-const WIDE = ['left', 3, 2, 'right', 3, 4]
+// Devuelve bloques: { type: 'row' | 'solo' | 'left' | 'right', h, items: [{ i, w, h }] }.
+const WIDE = ['left', 3, 'solo', 2, 'right', 3, 'solo', 4]
 const NARROW = [1, 2, 1, 1, 2]
 
 export function rhythm(ars, W, gap, maxH) {
@@ -10,6 +10,14 @@ export function rhythm(ars, W, gap, maxH) {
   const rowH = (a, n) => (W - gap * (n - 1)) / a.slice(0, n).reduce((s, x) => s + x, 0)
   while (i < ars.length) {
     const rest = ars.slice(i), want = pattern[step++ % pattern.length]
+    // Respiro: una horizontal sola, grande y centrada. Si no toca, se salta.
+    if (want === 'solo') {
+      if (rest[0] < 1.2 || rest.length < 4) continue
+      const h = Math.min(W / rest[0], maxH)
+      out.push({ type: 'solo', h, items: [{ i, w: rest[0] * h, h }] })
+      i++
+      continue
+    }
     if (typeof want === 'string' && rest.length >= 3) {
       const [a, b, c] = want === 'left' ? rest : [rest[2], rest[0], rest[1]]
       const k = 1 / (1 / b + 1 / c)                 // ancho de la columna = k·(H − gap)

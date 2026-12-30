@@ -19,7 +19,7 @@ VISITED.forEach(v => { VISITED_BY_ISO[v.id] = { ...v, alpha2: flagToAlpha2(v.fla
 // En pantallas estrechas las banderas van algo más pequeñas (s = uds por px).
 const chipFactor = s => (s > 1.6 ? 0.8 : 1)
 
-export default function WorldMap({ onSelect, hot, onHot }) {
+export default function WorldMap({ onSelect, hot, onHot, cont, setCont }) {
   const [data, setData] = useState(null)
   const svgRef = useRef(null)
   const gRef = useRef(null)
@@ -115,7 +115,6 @@ export default function WorldMap({ onSelect, hot, onHot }) {
 
   // Viajar a un continente: encuadra sus países visitados (Rusia aparte: su
   // centro cae en Siberia y alejaría Europa). Repetir el toque vuelve al mundo.
-  const [cont, setCont] = useState(null)
   const fly = name => {
     const sel = select(svgRef.current), z = zoomRef.current
     const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100
@@ -192,7 +191,7 @@ export default function WorldMap({ onSelect, hot, onHot }) {
               const v = VISITED_BY_ISO[p.iso]
               const np = v.alpha2 === 'np' // Nepal: bandera no rectangular, sin caja
               return (
-                <g key={p.iso} className={`pin pin-i${hot === p.iso ? ' hot' : ''}`} data-cx={p.cen[0]} data-cy={p.cen[1]}
+                <g key={p.iso} className={`pin pin-i${hot === p.iso ? ' hot' : ''}`} data-id={p.iso} data-cx={p.cen[0]} data-cy={p.cen[1]}
                   onMouseEnter={e => { moveTip(e, v); onHot(p.iso) }} onMouseMove={e => moveTip(e, v)} onMouseLeave={() => { hideTip(); onHot(null) }} onClick={() => click({ iso: p.iso }, v)}>
                   <g className="pin-chip" transform="translate(0 -11)" filter={np ? 'url(#pinframe)' : 'url(#pinshadow)'}>
                     {np ? (
