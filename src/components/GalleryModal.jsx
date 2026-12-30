@@ -6,7 +6,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js'
 // Bandera SVG (la misma del mapa y el pasaporte): protagonista de la cabecera.
 const BASE = import.meta.env.BASE_URL
 
-export default function GalleryModal({ active, photos, onClose, onOpenLightbox }) {
+export default function GalleryModal({ active, photos, next, onNext, onClose, onOpenLightbox }) {
   const ref = useRef(null)
   useFocusTrap(ref)
   const a2 = flagToAlpha2(active.country.flag)
@@ -45,6 +45,13 @@ export default function GalleryModal({ active, photos, onClose, onOpenLightbox }
             />
           ))}
         </div>
+        {photos.length > 0 && next && (
+          <button className="g-next" onClick={onNext} aria-label={`Siguiente país: ${next.name}`}>
+            <img className={`g-flag${flagToAlpha2(next.flag) === 'np' ? ' g-flag-np' : ''}`} src={`${BASE}flags/${flagToAlpha2(next.flag)}.svg`} alt="" />
+            <span className="g-next-name">{next.name}</span>
+            <svg viewBox="0 0 24 24"><path d="M3 12h18M14 5l7 7-7 7" /></svg>
+          </button>
+        )}
       </div>
     </div>
   )

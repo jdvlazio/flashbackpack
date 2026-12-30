@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { cloudinary } from '../lib/cloudinary.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 
@@ -6,7 +6,16 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js'
 // decodificada; entonces se funden. Los controles se esconden sin actividad.
 const src = p => cloudinary(p.u, 'w_1600,c_limit')
 
-export default function Lightbox({ lightbox, photos, country, onClose, onPrev, onNext }) {
+const EASE = 'cubic-bezier(0.32,0.72,0,1)'
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const tileOf = p => [...document.querySelectorAll('.gphoto')].find(t => t.dataset.u === p.u)
+// Transformación que lleva `el` (sin transformar) hasta ocupar el hueco `to`.
+const fit = (el, to) => {
+  const r = el.getBoundingClientRect()
+  return `translate(${to.left + to.width / 2 - r.left - r.width / 2}px,${to.top + to.height / 2 - r.top - r.height / 2}px) scale(${to.width / r.width})`
+}
+
+export default function Lightbox({ lightbox, photos, country, onClose, onPrev, onNext, closeRef }) {
   const ref = useRef(null)
   useFocusTrap(ref)
   const i = photos.indexOf(lightbox)
@@ -14,17 +23,45 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
   const [leaving, setLeaving] = useState(null)
   const [first, setFirst] = useState(lightbox)   // borroso solo al abrir, hasta que carga la primera
   const shownRef = useRef(null)
+  const phRef = useRef(null), closing = useRef(false)
+  const flight = useRef(null)
+  const [thumb] = useState(() => tileOf(lightbox)?.querySelector('img')?.currentSrc)
   const [idle, setIdle] = useState(false)
   const [zoom, setZoom] = useState(null)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const drag = useRef(null), moved = useRef(false), touch = useRef(null), timer = useRef(null)
+
+  // Abrir: la miniatura crece desde su sitio en la galería.
+  useLayoutEffect(() => {
+    const el = phRef.current, tile = tileOf(lightbox)
+    if (!el || !tile || still()) return
+    const a = el.animate([{ transform: fit(el, tile.getBoundingClientRect()) }, { transform: 'none' }], { duration: 480, easing: EASE })
+    tile.style.visibility = 'hidden'
+    flight.current = a.finished.catch(() => {}).then(() => { tile.style.visibility = '' })
+    return () => { a.cancel(); tile.style.visibility = '' }
+  }, [])
+
+  // Cerrar: la foto vuelve a su sitio (el de la foto actual, no la que se abrió).
+  const close = () => {
+    if (closing.current) return
+    const el = ref.current.querySelector('.lb-img.in') || phRef.current, tile = tileOf(lightbox)
+    if (!el || !tile || still() || zoom || (shownRef.current && shownRef.current !== lightbox)) { onClose(); return }
+    closing.current = true
+    tile.scrollIntoView({ block: 'nearest' })
+    const to = tile.getBoundingClientRect()
+    tile.style.visibility = 'hidden'
+    ref.current.classList.add('closing')
+    const a = el.animate([{ transform: 'none' }, { transform: fit(el, to) }], { duration: 420, easing: EASE, fill: 'forwards' })
+    a.finished.catch(() => {}).then(() => { tile.style.visibility = ''; onClose() })
+  }
+  closeRef.current = close
 
   useEffect(() => {
     let alive = true
     setZoom(null); setPan({ x: 0, y: 0 })
     const im = new Image()
     im.src = src(lightbox)
-    im.decode().catch(() => {}).then(() => {
+    Promise.all([im.decode().catch(() => {}), flight.current]).then(() => {
       if (!alive || shownRef.current === lightbox) return
       setLeaving(shownRef.current)
       shownRef.current = lightbox
@@ -83,11 +120,12 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
 
   return (
     <div ref={ref} role="dialog" aria-modal="true" aria-label="Visor de imagen" tabIndex={-1}
-      className={`lb-overlay${idle ? ' idle' : ''}`} onClick={onClose}
+      className={`lb-overlay${idle ? ' idle' : ''}`} onClick={close}
       onTouchStart={touchStart} onTouchEnd={touchEnd} onPointerMove={move} onPointerUp={end} onPointerLeave={end}>
+      <div className="lb-bg" />
       {ar && (
-        <div className="lb-ph" aria-hidden="true" style={{ aspectRatio: String(ar), width: `min(var(--lb-maxw), calc(var(--lb-maxh) * ${ar}), ${Math.min(first.w, 1600)}px)` }}>
-          <img src={cloudinary(first.u, 'w_40,e_blur:800,q_20')} alt="" />
+        <div ref={phRef} className="lb-ph" aria-hidden="true" style={{ aspectRatio: String(ar), width: `min(var(--lb-maxw), calc(var(--lb-maxh) * ${ar}), ${Math.min(first.w, 1600)}px)` }}>
+          <img src={thumb || cloudinary(first.u, 'w_40,e_blur:800,q_20')} alt="" className={thumb ? '' : 'blur'} />
         </div>
       )}
       {layers.map(p => {
@@ -98,7 +136,7 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
             style={on && zoom ? { transform: `translate(${pan.x}px,${pan.y}px) scale(2.4)`, transformOrigin: `${zoom.ox}% ${zoom.oy}%`, cursor: 'grab', transition: drag.current ? 'none' : undefined } : undefined} />
         )
       })}
-      <button className="lb-ui lb-close" onClick={stop(onClose)} aria-label="Cerrar visor"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+      <button className="lb-ui lb-close" onClick={stop(close)} aria-label="Cerrar visor"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
       {i > 0 && <button className="lb-ui lb-nav prev" onClick={stop(onPrev)} aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 3l-9 9 9 9" /></svg></button>}
       {i < photos.length - 1 && <button className="lb-ui lb-nav next" onClick={stop(onNext)} aria-label="Foto siguiente"><svg viewBox="0 0 24 24"><path d="M9 3l9 9-9 9" /></svg></button>}
       <div className="lb-ui lb-cap"><span>{country?.name}{country?.year ? `, ${country.year}` : ''}</span><span>{i + 1} / {photos.length}</span></div>

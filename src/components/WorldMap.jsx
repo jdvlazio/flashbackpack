@@ -3,6 +3,7 @@ import { select } from 'd3-selection'
 import { zoom, zoomIdentity } from 'd3-zoom'
 import { VISITED } from '../data/countries.js'
 import { flagToAlpha2 } from '../lib/flags.js'
+import { spread } from '../lib/spread.js'
 
 // Mapa SVG autocontenido (public/countries.svg.json). Tierra coloreada por
 // continente (tonos apagados). Los visitados llevan un PIN con su bandera (chip
@@ -14,11 +15,15 @@ const CONT_KEY = { Europa: 'eu', Asia: 'as', 'América': 'am', 'Oceanía': 'oc',
 const VISITED_BY_ISO = {}
 VISITED.forEach(v => { VISITED_BY_ISO[v.id] = { ...v, alpha2: flagToAlpha2(v.flag), cont: CONT_KEY[v.continent] || 'xx' } })
 
-export default function WorldMap({ onSelect }) {
+// En pantallas estrechas las banderas van algo más pequeñas (s = uds por px).
+const chipFactor = s => (s > 1.6 ? 0.8 : 1)
+
+export default function WorldMap({ onSelect, hot, onHot }) {
   const [data, setData] = useState(null)
   const svgRef = useRef(null)
   const gRef = useRef(null)
   const pinsRef = useRef(null)
+  const stemsRef = useRef(null)
   const tipRef = useRef(null)
   const zoomRef = useRef(null)
   const draggedRef = useRef(false)
@@ -26,15 +31,45 @@ export default function WorldMap({ onSelect }) {
   const lastTfRef = useRef(zoomIdentity)
   const pinScaleRef = useRef(1)
 
-  // Recoloca (y reescala) cada pin: tamaño constante en pantalla (~24px) sea
-  // cual sea el ancho del SVG; el zoom solo cambia su posición, no su tamaño.
-  const positionPins = tf => {
-    const pins = pinsRef.current; if (!pins) return
-    const s = pinScaleRef.current
-    for (const p of pins.children) {
+  // Pines a tamaño constante en pantalla. Las banderas que se taparían se
+  // apartan (spread) y quedan unidas a su país por una línea. La disposición
+  // solo depende del zoom; al cambiar, las banderas se deslizan hasta su sitio.
+  const layoutRef = useRef({ key: '', cur: null, target: null, raf: 0 })
+  const draw = tf => {
+    const L = layoutRef.current, s = pinScaleRef.current
+    const stems = stemsRef.current, chips = pinsRef.current
+    if (!stems || !chips || !L.cur) return
+    const f = chipFactor(s)
+    for (let i = 0; i < chips.children.length; i++) {
+      const p = chips.children[i], st = stems.children[i]
       const [X, Y] = tf.apply([+p.dataset.cx, +p.dataset.cy])
-      p.setAttribute('transform', `translate(${X} ${Y}) scale(${s})`)
+      const [dx, dy] = L.cur[i]
+      p.setAttribute('transform', `translate(${X + dx * s} ${Y + dy * s}) scale(${s * f})`)
+      st.setAttribute('transform', `translate(${X} ${Y}) scale(${s})`)
+      st.firstChild.setAttribute('x2', dx); st.firstChild.setAttribute('y2', dy - 21 * f)
     }
+  }
+  const positionPins = tf => {
+    const L = layoutRef.current, s = pinScaleRef.current, chips = pinsRef.current
+    if (!chips) return
+    const key = `${tf.k.toFixed(3)}|${s.toFixed(4)}`
+    if (key !== L.key) {
+      L.key = key
+      const f = chipFactor(s)
+      const pts = [...chips.children].map(p => [+p.dataset.cx * tf.k / s, +p.dataset.cy * tf.k / s])
+      L.target = spread(pts, 26 * f, 20 * f, 3 * f)
+      if (!L.cur) L.cur = L.target.map(t => [...t])
+      if (!L.raf) {
+        const step = () => {
+          let moving = false
+          L.cur.forEach((c, i) => { for (const k of [0, 1]) { const d = L.target[i][k] - c[k]; if (Math.abs(d) > 0.2) { c[k] += d * 0.22; moving = true } else c[k] = L.target[i][k] } })
+          draw(lastTfRef.current)
+          L.raf = moving ? requestAnimationFrame(step) : 0
+        }
+        L.raf = requestAnimationFrame(step)
+      }
+    }
+    draw(tf)
   }
 
   useEffect(() => {
@@ -117,36 +152,30 @@ export default function WorldMap({ onSelect }) {
               <feMerge result="framed"><feMergeNode in="frame" /><feMergeNode in="SourceGraphic" /></feMerge>
               <feDropShadow in="framed" dx="0" dy="1" stdDeviation="1.4" floodColor="#000" floodOpacity="0.6" />
             </filter>
-            {/* Tallo del pin: degradado ámbar que se desvanece hacia el chip */}
-            <linearGradient id="pinstem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-11">
-              <stop className="pin-stem-stop" offset="0" stopOpacity="0.8" />
-              <stop className="pin-stem-stop" offset="1" stopOpacity="0.06" />
-            </linearGradient>
           </defs>
           <g ref={gRef}>
             {data.countries.map(c => {
               const v = VISITED_BY_ISO[c.iso]
               if (!v) return <path key={c.iso} className={`cl ${c.cont || 'xx'}`} d={c.d} />
               return (
-                <path key={c.iso} className={`cv ${v.cont}`} d={c.d}
-                  onMouseEnter={e => moveTip(e, v)}
+                <path key={c.iso} className={`cv ${v.cont}${hot === c.iso ? ' hot' : ''}`} d={c.d}
+                  onMouseEnter={e => { moveTip(e, v); onHot(c.iso) }}
                   onMouseMove={e => moveTip(e, v)}
-                  onMouseLeave={hideTip}
+                  onMouseLeave={() => { hideTip(); onHot(null) }}
                   onClick={() => click(c, v)} />
               )
             })}
           </g>
-          <g ref={pinsRef} className="pins">
+          <g ref={stemsRef} className={`stems${hot ? ' dim' : ''}`}>
+            {pins.map(p => <g key={p.iso} className={hot === p.iso ? 'hot' : ''}><line className="pin-stem" x1="0" y1="0" /><circle className="pin-dot" r="1.5" /></g>)}
+          </g>
+          <g ref={pinsRef} className={`pins${hot ? ' dim' : ''}`}>
             {pins.map(p => {
               const v = VISITED_BY_ISO[p.iso]
               const np = v.alpha2 === 'np' // Nepal: bandera no rectangular, sin caja
-              const hit = p.micro
-                ? { onMouseEnter: e => moveTip(e, v), onMouseMove: e => moveTip(e, v), onMouseLeave: hideTip, onClick: () => click({ iso: p.iso }, v) }
-                : {}
               return (
-                <g key={p.iso} className={p.micro ? 'pin pin-i' : 'pin'} data-cx={p.cen[0]} data-cy={p.cen[1]} transform={`translate(${p.cen[0]} ${p.cen[1]})`} {...hit}>
-                  <line className="pin-stem" x1="0" y1="0" x2="0" y2="-11" stroke="url(#pinstem)" />
-                  <circle className="pin-dot" r="1.5" />
+                <g key={p.iso} className={`pin pin-i${hot === p.iso ? ' hot' : ''}`} data-cx={p.cen[0]} data-cy={p.cen[1]}
+                  onMouseEnter={e => { moveTip(e, v); onHot(p.iso) }} onMouseMove={e => moveTip(e, v)} onMouseLeave={() => { hideTip(); onHot(null) }} onClick={() => click({ iso: p.iso }, v)}>
                   <g className="pin-chip" transform="translate(0 -11)" filter={np ? 'url(#pinframe)' : 'url(#pinshadow)'}>
                     {np ? (
                       <image className="pin-flag" href={`${BASE}flags/np.svg`} x="-8" y="-21" width="16" height="20" preserveAspectRatio="xMidYMid meet" />

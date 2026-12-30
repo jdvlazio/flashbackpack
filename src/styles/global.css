@@ -37,13 +37,16 @@ button:focus:not(:focus-visible) { outline: none; }
 .cl.af { fill: var(--cont-af); } .cl.oc { fill: var(--cont-oc); } .cl.xx { fill: var(--cont-xx); }
 .cv.eu { fill: var(--cont-eu-v); } .cv.as { fill: var(--cont-as-v); } .cv.am { fill: var(--cont-am-v); }
 .cv.af { fill: var(--cont-af-v); } .cv.oc { fill: var(--cont-oc-v); } .cv.xx { fill: var(--cont-xx-v); }
-.cv:hover { fill: var(--accent); stroke: var(--accent); stroke-width: 1.1; }
+.cv:hover, .cv.hot { fill: var(--accent); stroke: var(--accent); stroke-width: 1.1; }
 
 /* Pines de bandera (capa que NO escala con el zoom; solo se recoloca) */
 .pins { pointer-events: none; }
 .pin-i { pointer-events: auto; cursor: pointer; }   /* microestado: su pin SÍ es clicable */
-.pin-stem { stroke-width: 0.8; }             /* tallo: color = degradado #pinstem (se desvanece) */
-.pin-stem-stop { stop-color: var(--accent); }
+.pin, .stems > g { transition: opacity 0.2s ease; }
+.dim > :not(.hot) { opacity: 0.22; }   /* país señalado: el resto se atenúa */
+.dim > .hot .pin-stem { stroke-opacity: 1; stroke-width: 1.2; }
+.stems { pointer-events: none; }
+.pin-stem { stroke: var(--accent); stroke-width: 0.8; stroke-opacity: 0.6; }
 .pin-dot { fill: var(--accent); }            /* punto de anclaje (r=1.5, discreto) */
 .pin-bg { fill: var(--fg); }                 /* marco crema (1px alrededor de la bandera) */
 .pin-frame-flood { flood-color: var(--fg); } /* marco crema de Nepal (sigue su forma) */
@@ -70,11 +73,11 @@ button:focus:not(:focus-visible) { outline: none; }
 
 /* Hover del pasaporte: nombre ámbar + bandera que se eleva */
 .passport-flag span { transition: color 0.12s; }
-.passport-flag:hover .pname { color: var(--accent) !important; }
-.passport-flag:hover .pflag { transform: translateY(-2px); box-shadow: 0 4px 9px rgba(0,0,0,0.5); }
-.passport-flag:hover .pflag-np { box-shadow: none; }
+.passport-flag:is(:hover, .hot) .pname { color: var(--accent) !important; }
+.passport-flag:is(:hover, .hot) .pflag { transform: translateY(-2px); box-shadow: 0 4px 9px rgba(0,0,0,0.5); }
+.passport-flag:is(:hover, .hot) .pflag-np { box-shadow: none; }
 .revisit { transition: fill 0.12s; }
-.passport-flag:hover .revisit { fill: var(--accent) !important; }
+.passport-flag:is(:hover, .hot) .revisit { fill: var(--accent) !important; }
 
 /* Galería: filas justificadas (cada foto crece según su proporción) + blur-up */
 .g-inner { max-width: 1440px; margin: 0 auto; padding: 0 40px 96px; outline: none; }
@@ -86,6 +89,13 @@ button:focus:not(:focus-visible) { outline: none; }
 .g-title p { font-size: 14px; color: var(--c-dim); }
 .g-head button { width: 48px; height: 48px; margin-right: -12px; display: grid; place-items: center; background: none; border: 0; color: var(--fg); cursor: pointer; flex-shrink: 0; }
 .g-head svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+
+/* Final de galería: siguiente país */
+.g-next { display: flex; align-items: center; gap: 24px; width: 100%; margin-top: 72px; padding: 0; background: none; border: 0; color: var(--fg); text-align: left; cursor: pointer; }
+.g-next-name { font: 700 clamp(1.75rem, 4vw, 3rem)/1 var(--font-display); letter-spacing: -0.02em; transition: color 0.2s ease; }
+.g-next svg { width: 32px; height: 32px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 1.2; flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
+.g-next:hover .g-next-name { color: var(--accent); }
+.g-next:hover svg { transform: translateX(8px); }
 
 /* --row-max: cuánto puede crecer una foto para cerrar su fila */
 .gallery-grid { display: flex; flex-wrap: wrap; gap: 12px; --row-h: 270px; --row-max: 1.6; }
@@ -104,14 +114,18 @@ button:focus:not(:focus-visible) { outline: none; }
    controles se retiran sin actividad (.idle). */
 .lb-overlay {
   --lb-maxw: calc(100vw - 160px); --lb-maxh: calc(100vh - 136px);
-  position: fixed; inset: 0; z-index: 2000; background: var(--bg); overflow: hidden;
-  outline: none; touch-action: none; animation: lbin 0.3s ease;
+  position: fixed; inset: 0; z-index: 2000; overflow: hidden;
+  outline: none; touch-action: none;
 }
+.lb-bg { position: absolute; inset: 0; background: var(--bg); animation: lbin 0.35s ease; }
+.closing .lb-bg { opacity: 0; transition: opacity 0.4s ease; }
+.closing .lb-ui { opacity: 0 !important; transition-duration: 0.15s; }
 .lb-img { position: absolute; inset: 0; margin: auto; max-width: var(--lb-maxw); max-height: var(--lb-maxh); cursor: zoom-in; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
 .lb-img.in { animation: lbin 0.5s ease; z-index: 1; }
 .lb-img.out { animation: lbout 0.5s ease forwards; pointer-events: none; }
 .lb-ph { position: absolute; inset: 0; margin: auto; overflow: hidden; }
-.lb-ph img { width: 100%; height: 100%; object-fit: cover; filter: blur(14px); transform: scale(1.1); }
+.lb-ph img { width: 100%; height: 100%; object-fit: cover; }
+.lb-ph img.blur { filter: blur(14px); transform: scale(1.1); }
 @keyframes lbin { from { opacity: 0; } }
 @keyframes lbout { to { opacity: 0; } }
 .lb-ui { z-index: 2; position: absolute; color: var(--fg); transition: opacity 0.4s ease; }
@@ -141,7 +155,8 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
   .stats { padding-bottom: 8px; }
   /* Gallery: filas más bajas en móvil */
   .gallery-grid { gap: 8px; --row-h: 140px; --row-max: 3; }
-  .g-inner { padding: 0 16px 96px; }
+  .g-inner { padding: 0 16px 64px; }
+  .g-next { gap: 16px; margin-top: 48px; }
   .g-head { padding: 20px 0; gap: 16px; }
   .g-flag { width: 66px; height: 48px; }
   .g-flag-np { width: auto; }

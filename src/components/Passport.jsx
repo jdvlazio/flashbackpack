@@ -5,7 +5,7 @@ import { flagToAlpha2 } from '../lib/flags.js'
 // consistentes y sin el fallo de Windows/Android (emojis que salen como letras).
 const BASE = import.meta.env.BASE_URL
 
-export default function Passport({ onSelect }) {
+export default function Passport({ onSelect, hot, onHot }) {
   return (
     <nav id="sidebar" aria-label="Países visitados">
       {CONTINENT_ORDER.map(cont => {
@@ -20,7 +20,8 @@ export default function Passport({ onSelect }) {
                 return (
                   <button
                     key={ctry.id}
-                    className="passport-flag"
+                    className={`passport-flag${hot === ctry.id ? ' hot' : ''}`}
+                    onMouseEnter={() => onHot(ctry.id)} onMouseLeave={() => onHot(null)}
                     onClick={() => onSelect({ id: ctry.id, country: ctry })}
                     title={ctry.name}
                     style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 2px', borderRadius: '6px', fontFamily: 'inherit', position: 'relative', transition: 'background 0.12s' }}

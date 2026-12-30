@@ -22,6 +22,7 @@ export default function Photo({ photo, alt, onClick, index = 0 }) {
   return (
     <button
       onClick={onClick}
+      data-u={u}
       aria-label={`Ampliar: ${alt}`}
       className="gphoto"
       style={{ ...flex, '--i': Math.min(index, 14), backgroundImage: `url("${cloudinary(u, 'w_40,e_blur:800,q_20')}")` }}

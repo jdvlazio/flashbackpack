@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { loadPhotos } from './data/photos.js'
-import { COUNTRY_BY_SLUG } from './data/countries.js'
+import { COUNTRY_BY_SLUG, VISITED, CONTINENT_ORDER } from './data/countries.js'
 import Header from './components/Header.jsx'
 import Stats from './components/Stats.jsx'
 import Passport from './components/Passport.jsx'
@@ -16,14 +16,23 @@ function applyMeta(country) {
   if (canon) canon.setAttribute('href', country ? `https://juanvilla.pics/${country.slug}` : 'https://juanvilla.pics/')
 }
 
+// Recorrido = orden de la lista de países; tras el último vuelve al primero.
+const ROUTE = CONTINENT_ORDER.flatMap(c => VISITED.filter(v => v.continent === c))
+const nextCountry = c => ROUTE[(ROUTE.findIndex(v => v.id === c.id) + 1) % ROUTE.length]
+
 export default function App() {
   const [active, setActive] = useState(null)
   const [photos, setPhotos] = useState([])
   const [lightbox, setLightbox] = useState(null)
+  const [hot, setHot] = useState(null)   // país señalado en la lista o en el mapa
+  const onHot = id => { if (matchMedia('(hover: hover)').matches) setHot(id) }
+  const closeViewer = useRef(() => {})   // cierre animado del visor (lo usa Escape)
 
   useEffect(() => {
-    if (!active) { setPhotos([]); return }
-    loadPhotos(active.country).then(setPhotos)
+    let alive = true
+    setPhotos([])
+    if (active) loadPhotos(active.country).then(p => { if (alive) setPhotos(p) })
+    return () => { alive = false }
   }, [active])
 
   // Enlaces por galería: abre el país de la URL al cargar, sincroniza con
@@ -48,6 +57,13 @@ export default function App() {
     window.history.pushState({ slug: sel.country.slug }, '', '/' + sel.country.slug)
     applyMeta(sel.country)
   }
+  // Siguiente país: sustituye la entrada del historial → "atrás" sigue cerrando.
+  const navNext = () => {
+    const c = nextCountry(active.country)
+    setActive({ id: c.id, country: c })
+    window.history.replaceState(window.history.state, '', '/' + c.slug)
+    applyMeta(c)
+  }
   // Cerrar = volver atrás si llegamos abriendo; si se entró directo, ir a la raíz.
   const navClose = () => {
     setLightbox(null)
@@ -57,7 +73,7 @@ export default function App() {
 
   useEffect(() => {
     const handler = e => {
-      if (e.key === 'Escape') { if (lightbox) setLightbox(null); else navClose() }
+      if (e.key === 'Escape') { if (lightbox) closeViewer.current(); else navClose() }
       if (e.key === 'ArrowRight') { setLightbox(prev => { if (!prev) return prev; const i = photos.indexOf(prev); return i < photos.length - 1 ? photos[i + 1] : prev }) }
       if (e.key === 'ArrowLeft') { setLightbox(prev => { if (!prev) return prev; const i = photos.indexOf(prev); return i > 0 ? photos[i - 1] : prev }) }
     }
@@ -73,13 +89,13 @@ export default function App() {
       <Header />
       <Stats />
       <div id="main-layout" style={{ display: 'flex', alignItems: 'stretch', position: 'relative' }}>
-        <Passport onSelect={navOpen} />
+        <Passport hot={hot} onHot={onHot} onSelect={navOpen} />
         <div id="map-wrapper" style={{ flex: 1, background: 'var(--bg)' }}>
-          <WorldMap onSelect={navOpen} />
+          <WorldMap hot={hot} onHot={onHot} onSelect={navOpen} />
         </div>
       </div>
-      {active && <GalleryModal active={active} photos={photos} onClose={navClose} onOpenLightbox={setLightbox} />}
-      {lightbox && <Lightbox lightbox={lightbox} photos={photos} country={active?.country} onClose={() => setLightbox(null)} onPrev={prev} onNext={next} />}
+      {active && <GalleryModal key={active.id} next={nextCountry(active.country)} onNext={navNext} active={active} photos={photos} onClose={navClose} onOpenLightbox={setLightbox} />}
+      {lightbox && <Lightbox closeRef={closeViewer} lightbox={lightbox} photos={photos} country={active?.country} onClose={() => setLightbox(null)} onPrev={prev} onNext={next} />}
     </div>
   )
 }
