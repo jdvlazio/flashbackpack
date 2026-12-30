@@ -15,7 +15,7 @@ const fit = (el, to) => {
   return `translate(${to.left + to.width / 2 - r.left - r.width / 2}px,${to.top + to.height / 2 - r.top - r.height / 2}px) scale(${to.width / r.width})`
 }
 
-export default function Lightbox({ lightbox, photos, country, onClose, onPrev, onNext, closeRef }) {
+export default function Lightbox({ lightbox, photos, country, onClose, onPrev, onNext, onGo, closeRef }) {
   const ref = useRef(null)
   useFocusTrap(ref)
   const i = photos.indexOf(lightbox)
@@ -26,6 +26,10 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
   const phRef = useRef(null), closing = useRef(false)
   const flight = useRef(null)
   const [thumb] = useState(() => tileOf(lightbox)?.querySelector('img')?.currentSrc)
+  // Tira de miniaturas: la actual siempre al centro.
+  const stripRef = useRef(null)
+  const [off, setOff] = useState(0)
+  useLayoutEffect(() => { const t = stripRef.current?.children[i]; if (t) setOff(t.offsetLeft + t.offsetWidth / 2) }, [i, photos])
   const [idle, setIdle] = useState(false)
   const [zoom, setZoom] = useState(null)
   const [pan, setPan] = useState({ x: 0, y: 0 })
@@ -139,6 +143,15 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
       <button className="lb-ui lb-close" onClick={stop(close)} aria-label="Cerrar visor"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
       {i > 0 && <button className="lb-ui lb-nav prev" onClick={stop(onPrev)} aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 3l-9 9 9 9" /></svg></button>}
       {i < photos.length - 1 && <button className="lb-ui lb-nav next" onClick={stop(onNext)} aria-label="Foto siguiente"><svg viewBox="0 0 24 24"><path d="M9 3l9 9-9 9" /></svg></button>}
+      <div className="lb-ui lb-strip" onClick={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
+        <div ref={stripRef} style={{ transform: `translateX(${-off}px)` }}>
+          {photos.map((p, k) => (
+            <button key={p.u} tabIndex={-1} className={k === i ? 'on' : ''} aria-label={`Foto ${k + 1}`} aria-current={k === i || undefined} onClick={() => onGo(p)} style={{ aspectRatio: String(p.w && p.h ? p.w / p.h : 1.5) }}>
+              <img src={cloudinary(p.u, 'w_400,c_limit')} alt="" loading="lazy" draggable={false} />
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="lb-ui lb-cap"><span>{country?.name}{country?.year ? `, ${country.year}` : ''}</span><span>{i + 1} / {photos.length}</span></div>
     </div>
   )

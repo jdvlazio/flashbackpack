@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useRef, useState, useLayoutEffect, useMemo } from 'react'
+import { rhythm } from '../lib/rhythm.js'
 import Photo from './Photo.jsx'
 import { flagToAlpha2 } from '../lib/flags.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
@@ -9,11 +10,27 @@ const BASE = import.meta.env.BASE_URL
 export default function GalleryModal({ active, photos, next, onNext, onClose, onOpenLightbox }) {
   const ref = useRef(null)
   useFocusTrap(ref)
+  const gridRef = useRef(null), headRef = useRef(null)
+  const [box, setBox] = useState(null)
+  const [ars, setArs] = useState({})   // proporciones medidas (solo si el servidor no las da)
+  useLayoutEffect(() => {
+    const el = gridRef.current
+    const read = () => setBox({ w: el.clientWidth, h: window.innerHeight })
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const gap = box && box.w < 640 ? 8 : 12
+  const blocks = useMemo(() => box ? rhythm(photos.map(p => p.w && p.h ? p.w / p.h : ars[p.u] || 1.5), box.w, gap, Math.max(box.h * 0.82, 420)) : [], [photos, box, ars, gap])
+  // Cabecera: se recoge con el desplazamiento (--p de 0 a 1).
+  const onScroll = e => { const h = headRef.current; h.style.setProperty('--p', Math.min(1, e.currentTarget.scrollTop / parseFloat(getComputedStyle(h).getPropertyValue('--fold')))) }
   const a2 = flagToAlpha2(active.country.flag)
   return (
     <div
       style={{ position: 'fixed', inset: 0, background: 'var(--bg)', zIndex: 1000, overflowY: 'auto', animation: 'fadeIn 0.2s ease' }}
       onClick={onClose}
+      onScroll={onScroll}
     >
       <div
         ref={ref}
@@ -24,26 +41,33 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
         className="g-inner"
         onClick={e => e.stopPropagation()}
       >
-        <div className="g-head">
+        <div className="g-head" ref={headRef}>
+          <div className="g-id">
           <img className={`g-flag${a2 === 'np' ? ' g-flag-np' : ''}`} src={`${BASE}flags/${a2}.svg`} alt="" />
           <div className="g-title">
             <h2>{active.country.name}</h2>
             <p>{`${active.country.year ? `${active.country.year}, ` : ''}${photos.length} fotos`}</p>
           </div>
+          </div>
           <button onClick={onClose} aria-label="Cerrar galería">
             <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg>
           </button>
         </div>
-        <div className="gallery-grid">
-          {photos.map((p, i) => (
-            <Photo
-              key={p.u}
-              photo={p}
-              index={i}
-              alt={`${active.country.name} — foto ${i + 1}`}
-              onClick={() => onOpenLightbox(p)}
-            />
-          ))}
+        <div className="gallery-grid" ref={gridRef} style={{ gap }}>
+          {blocks.map(bl => {
+            const cell = ({ i, w, h }) => {
+              const p = photos[i]
+              return <Photo key={p.u} photo={p} index={i} w={w} h={h} alt={`${active.country.name} — foto ${i + 1}`} onAr={ar => setArs(o => ({ ...o, [p.u]: ar }))} onClick={() => onOpenLightbox(p)} />
+            }
+            const [x, y, z] = bl.items
+            return (
+              <div key={photos[bl.items[0].i].u} className="g-row" style={{ gap }}>
+                {bl.type === 'row' && bl.items.map(cell)}
+                {bl.type === 'left' && <>{cell(x)}<div className="g-col" style={{ gap }}>{cell(y)}{cell(z)}</div></>}
+                {bl.type === 'right' && <><div className="g-col" style={{ gap }}>{cell(x)}{cell(y)}</div>{cell(z)}</>}
+              </div>
+            )
+          })}
         </div>
         {photos.length > 0 && next && (
           <button className="g-next" onClick={onNext} aria-label={`Siguiente país: ${next.name}`}>

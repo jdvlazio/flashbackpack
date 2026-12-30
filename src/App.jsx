@@ -95,7 +95,7 @@ export default function App() {
         </div>
       </div>
       {active && <GalleryModal key={active.id} next={nextCountry(active.country)} onNext={navNext} active={active} photos={photos} onClose={navClose} onOpenLightbox={setLightbox} />}
-      {lightbox && <Lightbox closeRef={closeViewer} lightbox={lightbox} photos={photos} country={active?.country} onClose={() => setLightbox(null)} onPrev={prev} onNext={next} />}
+      {lightbox && <Lightbox closeRef={closeViewer} lightbox={lightbox} photos={photos} country={active?.country} onGo={setLightbox} onClose={() => setLightbox(null)} onPrev={prev} onNext={next} />}
     </div>
   )
 }

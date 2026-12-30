@@ -81,13 +81,17 @@ button:focus:not(:focus-visible) { outline: none; }
 
 /* Galería: filas justificadas (cada foto crece según su proporción) + blur-up */
 .g-inner { max-width: 1440px; margin: 0 auto; padding: 0 40px 96px; outline: none; }
-.g-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 24px; padding: 32px 0; background: var(--bg); }
+.g-head { --p: 0; --h: 136px; --fold: 72px; --in: 32px; position: sticky; top: calc(-1 * var(--fold)); z-index: 2; height: var(--h); display: flex; justify-content: flex-end; align-items: flex-end; background: var(--bg); }
+/* Al bajar, bandera y nombre se recogen a la mitad en una franja fina */
+.g-id { position: absolute; left: 0; right: 64px; bottom: calc(var(--in) - (var(--in) - 14px) * var(--p)); display: flex; align-items: center; gap: 24px; transform-origin: 0 100%; transform: scale(calc(1 - 0.5 * var(--p))); }
+.g-title { transform: translateY(calc(14px * var(--p))); }
+.g-title p { opacity: calc(1 - 2 * var(--p)); }
 .g-flag { width: 98px; height: 72px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
 .g-flag-np { width: auto; object-fit: contain; }   /* Nepal: forma real, sin recorte */
 .g-title { flex: 1; min-width: 0; }
 .g-title h2 { font: 700 clamp(1.75rem, 4vw, 3rem)/1 var(--font-display); letter-spacing: -0.02em; margin: 0 0 8px; }
 .g-title p { font-size: 14px; color: var(--c-dim); }
-.g-head button { width: 48px; height: 48px; margin-right: -12px; display: grid; place-items: center; background: none; border: 0; color: var(--fg); cursor: pointer; flex-shrink: 0; }
+.g-head button { width: 48px; height: 48px; margin: 0 -12px calc(44px - 36px * var(--p)) 12px; display: grid; place-items: center; background: none; border: 0; color: var(--fg); cursor: pointer; flex-shrink: 0; }
 .g-head svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; }
 
 /* Final de galería: siguiente país */
@@ -97,10 +101,10 @@ button:focus:not(:focus-visible) { outline: none; }
 .g-next:hover .g-next-name { color: var(--accent); }
 .g-next:hover svg { transform: translateX(8px); }
 
-/* --row-max: cuánto puede crecer una foto para cerrar su fila */
-.gallery-grid { display: flex; flex-wrap: wrap; gap: 12px; --row-h: 270px; --row-max: 1.6; }
+.gallery-grid, .g-col { display: flex; flex-direction: column; }
+.g-row { display: flex; }
 .gphoto {
-  position: relative; min-width: 0; padding: 0; border: none; cursor: zoom-in;
+  position: relative; flex: none; padding: 0; border: none; cursor: zoom-in;
   border-radius: 2px; overflow: hidden;
   animation: rise 0.7s cubic-bezier(0.16,1,0.3,1) backwards; animation-delay: calc(var(--i) * 40ms);  /* entrada escalonada */
   background: var(--img-bg) center / cover no-repeat;  /* aquí va el mini-borroso (LQIP) */
@@ -134,7 +138,13 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
 .lb-close { top: 12px; right: 16px; width: 48px; height: 48px; }
 .lb-nav { top: 50%; margin-top: -48px; width: 72px; height: 96px; }
 .lb-nav.prev { left: 0; } .lb-nav.next { right: 0; }
-.lb-cap { bottom: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 24px; font-size: 13px; line-height: 1.4; color: var(--c-muted-2); pointer-events: none; font-variant-numeric: tabular-nums; }
+/* Tira de miniaturas */
+.lb-strip { left: 0; right: 0; bottom: 14px; height: 40px; overflow: hidden; }
+.lb-strip > div { position: absolute; left: 50%; height: 100%; display: flex; gap: 4px; transition: transform 0.5s cubic-bezier(0.32,0.72,0,1); }
+.lb-strip button { flex: none; height: 100%; padding: 0; border: 0; background: var(--img-bg); cursor: pointer; opacity: 0.35; transition: opacity 0.3s ease; }
+.lb-strip button:hover { opacity: 0.7; } .lb-strip button.on { opacity: 1; }
+.lb-strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lb-cap { top: 26px; left: 24px; display: flex; gap: 24px; font-size: 13px; line-height: 1.4; color: var(--c-muted-2); pointer-events: none; font-variant-numeric: tabular-nums; }
 .lb-overlay.idle, .lb-overlay.idle .lb-img { cursor: none; }
 .lb-overlay.idle .lb-ui:not(:focus-visible) { opacity: 0; }
 
@@ -153,11 +163,11 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
   /* Header compact on mobile */
   header { padding: 24px 16px 4px !important; }
   .stats { padding-bottom: 8px; }
-  /* Gallery: filas más bajas en móvil */
-  .gallery-grid { gap: 8px; --row-h: 140px; --row-max: 3; }
   .g-inner { padding: 0 16px 64px; }
   .g-next { gap: 16px; margin-top: 48px; }
-  .g-head { padding: 20px 0; gap: 16px; }
+  .g-head { --h: 88px; --fold: 34px; --in: 20px; }
+  .g-id { gap: 16px; transform: scale(calc(1 - 0.35 * var(--p))); bottom: calc(var(--in) - 9px * var(--p)); }
+  .g-head button { margin-bottom: calc(20px - 17px * var(--p)); }
   .g-flag { width: 66px; height: 48px; }
   .g-flag-np { width: auto; }
   /* Sidebar grid: 4 columns on mobile too but smaller */
@@ -169,7 +179,7 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
 
 @media (max-width: 768px) {
   .lb-overlay { --lb-maxw: 100vw; --lb-maxh: calc(100dvh - 136px); }
-  .lb-nav { display: none; }   /* se pasa deslizando */
+  button.lb-nav { display: none; }   /* se pasa deslizando */
 }
 @media (prefers-reduced-motion: reduce) {
   .gphoto, .lb-overlay, .lb-img { animation-delay: 0s !important; } .gphoto, .lb-overlay, .lb-img { animation-duration: 1ms !important; transition: none !important; }
