@@ -225,7 +225,7 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
           ))}
         </div>
       </div>
-      <div className="lb-ui lb-cap"><span>{country?.name}{country?.year ? `, ${country.year}` : ''}</span><span>{i + 1} / {photos.length}</span></div>
+      <div className="lb-ui lb-cap"><span>{country?.name}{country?.showYear ? `, ${country.year}` : ''}</span><span>{i + 1} / {photos.length}</span></div>
     </div>
   )
 }

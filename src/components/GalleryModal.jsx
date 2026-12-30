@@ -69,7 +69,7 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
           <img ref={flagRef} className={`g-flag${a2 === 'np' ? ' g-flag-np' : ''}`} src={`${BASE}flags/${a2}.svg`} alt="" />
           <div className="g-title">
             <h2>{active.country.name}</h2>
-            <p>{`${active.country.year ? `${active.country.year}, ` : ''}${photos.length || REAL_PHOTOS[active.id].length} fotos`}</p>
+            <p>{`${active.country.showYear ? `${active.country.year}, ` : ''}${photos.length || REAL_PHOTOS[active.id].length} fotos`}</p>
           </div>
           </div>
           <button onClick={onClose} aria-label="Cerrar galería">
