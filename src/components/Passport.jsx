@@ -39,12 +39,6 @@ export default function Passport({ onSelect, hot, onHot, cont: at }) {
                   >
                     <img className={`pflag${a2 === 'np' ? ' pflag-np' : ''}`} src={`${BASE}flags/${a2}.svg`} alt="" loading="lazy" />
                     <span className="pname" style={{ color: 'var(--c-muted-2)', fontFamily: 'var(--font-body)', textAlign: 'center', lineHeight: 1.2 }}>{ctry.name}</span>
-                    {ctry.multi && (
-                      <svg className="revisit" viewBox="0 0 24 24" width="11" height="11" aria-label="Revisitado" style={{ position: 'absolute', top: '3px', right: '3px', fill: 'var(--c-dim)' }}>
-                        <title>Revisitado</title>
-                        <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
-                      </svg>
-                    )}
                     {ctry.showYear && <span className="pyear" style={{ color: 'var(--c-muted-4)' }}>{ctry.year}</span>}
                   </button>
                 )

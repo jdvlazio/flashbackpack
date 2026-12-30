@@ -1,9 +1,10 @@
-import { useRef, useState, useLayoutEffect, useMemo } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react'
 import { rhythm } from '../lib/rhythm.js'
 import { flyIn, flyOut } from '../lib/flagflight.js'
 import Photo from './Photo.jsx'
 import { cloudinary } from '../lib/cloudinary.js'
-import { REAL_PHOTOS } from '../data/photos.js'
+import { fromNext } from '../lib/nextflight.js'
+import { REAL_PHOTOS, loadPhotos } from '../data/photos.js'
 import { COVERS } from '../data/covers.js'
 import { flagToAlpha2 } from '../lib/flags.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
@@ -32,6 +33,15 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
     flyIn(el, active.id)
     return () => flyOut(el, active.id)
   }, [])
+  const [came] = useState(() => fromNext())
+  // Al asomar el cierre se piden las fotos del siguiente país, para entrar sin espera.
+  const endRef = useRef(null)
+  useEffect(() => {
+    if (!endRef.current) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); loadPhotos(next) } })
+    io.observe(endRef.current)
+    return () => io.disconnect()
+  }, [photos.length > 0])
   const gap = box && box.w < 640 ? 8 : 12
   const blocks = useMemo(() => box ? rhythm(photos.map(p => p.w && p.h ? p.w / p.h : ars[p.u] || 1.5), box.w, gap, Math.max(box.h * 0.82, 420)) : [], [photos, box, ars, gap])
   // Cabecera: se recoge con el desplazamiento (--p de 0 a 1).
@@ -40,7 +50,7 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
   const a2 = flagToAlpha2(active.country.flag)
   return (
     <div
-      className="g-over"
+      className={`g-over${came ? ' g-came' : ''}`}
       style={{ position: 'fixed', inset: 0, background: 'var(--bg)', zIndex: 1000, overflowY: 'auto' }}
       onClick={onClose}
       onScroll={onScroll}
@@ -83,7 +93,7 @@ export default function GalleryModal({ active, photos, next, onNext, onClose, on
           })}
         </div>
         {photos.length > 0 && next && (
-          <button className="g-next" onClick={onNext} aria-label={`Siguiente país: ${next.name}`}>
+          <button ref={endRef} className="g-next" onClick={onNext} aria-label={`Siguiente país: ${next.name}`}>
             <span className="g-next-id">
             <img className={`g-flag${flagToAlpha2(next.flag) === 'np' ? ' g-flag-np' : ''}`} src={`${BASE}flags/${flagToAlpha2(next.flag)}.svg`} alt="" />
             <span className="g-next-name">{next.name}</span>

@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
-import { loadPhotos } from './data/photos.js'
+import { loadPhotos, REAL_PHOTOS } from './data/photos.js'
 import { COUNTRY_BY_SLUG, VISITED, CONTINENT_ORDER } from './data/countries.js'
-import { remember } from './lib/flagflight.js'
+import { remember, rememberNext } from './lib/flagflight.js'
+import { carry } from './lib/nextflight.js'
+import { COVERS } from './data/covers.js'
+import { ready } from './lib/boot.js'
 import Header from './components/Header.jsx'
 import Stats from './components/Stats.jsx'
 import Passport from './components/Passport.jsx'
@@ -27,6 +30,8 @@ export default function App() {
   const [lightbox, setLightbox] = useState(null)
   const [hot, setHot] = useState(null)   // país señalado en la lista o en el mapa
   const [cont, setCont] = useState(null)   // continente al que viajó el mapa
+  const [boot, setBoot] = useState(true)   // hasta que banderas y mapa están listos
+  useEffect(() => { ready.then(() => setBoot(false)) }, [])
   const onHot = id => { if (matchMedia('(hover: hover)').matches) setHot(id) }
   const closeViewer = useRef(() => {})   // cierre animado del visor (lo usa Escape)
 
@@ -63,6 +68,8 @@ export default function App() {
   // Siguiente país: sustituye la entrada del historial → "atrás" sigue cerrando.
   const navNext = () => {
     const c = nextCountry(active.country)
+    rememberNext(c.id, document.querySelector('.g-next .g-flag'))
+    carry(document.querySelector('.g-next-ph'), COVERS[c.id] || REAL_PHOTOS[c.id][0])
     setActive({ id: c.id, country: c })
     window.history.replaceState(window.history.state, '', '/' + c.slug)
     applyMeta(c)
@@ -88,7 +95,7 @@ export default function App() {
   const next = () => { const i = photos.indexOf(lightbox); if (i < photos.length - 1) setLightbox(photos[i + 1]) }
 
   return (
-    <div style={{ background: 'var(--bg)', minHeight: '100vh', color: 'var(--fg)', fontFamily: 'var(--font-body)', overflowX: 'clip' }}>
+    <div className={boot ? 'boot' : 'booted'} style={{ background: 'var(--bg)', minHeight: '100vh', color: 'var(--fg)', fontFamily: 'var(--font-body)', overflowX: 'clip' }}>
       <Header />
       <Stats />
       <div id="main-layout" style={{ display: 'flex', alignItems: 'stretch', position: 'relative' }}>

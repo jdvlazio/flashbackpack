@@ -6,6 +6,7 @@ const seen = r => r && r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.r
 // Bandera de origen (id de país): la que se tocó o, si no, la visible en lista o mapa.
 const spots = id => [document.querySelector(`.passport-flag[data-id="${id}"] .pflag`), document.querySelector(`.pin[data-id="${id}"] .pin-flag`)]
 export const remember = (id, where) => { const el = spots(id)[where === 'map' ? 1 : 0]; from = el ? { id, where, r: el.getBoundingClientRect() } : null }
+export const rememberNext = (id, el) => { from = el ? { id, where: 'list', r: el.getBoundingClientRect() } : null }
 export function flyIn(img, id) {
   if (!from || from.id !== id || !seen(from.r) || still()) return
   const to = img.getBoundingClientRect(), r = from.r

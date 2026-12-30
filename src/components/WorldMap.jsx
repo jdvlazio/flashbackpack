@@ -4,6 +4,7 @@ import { zoom, zoomIdentity } from 'd3-zoom'
 import 'd3-transition'
 import { VISITED, CONTINENT_ORDER } from '../data/countries.js'
 import { flagToAlpha2 } from '../lib/flags.js'
+import { mapData } from '../lib/boot.js'
 import { spread } from '../lib/spread.js'
 
 // Mapa SVG autocontenido (public/countries.svg.json). Tierra coloreada por
@@ -75,7 +76,7 @@ export default function WorldMap({ onSelect, hot, onHot, cont, setCont }) {
 
   useEffect(() => {
     let cancelled = false
-    fetch(`${BASE}countries.svg.json`).then(r => r.json()).then(d => { if (!cancelled) setData(d) }).catch(() => {})
+    mapData.then(d => { if (!cancelled) setData(d) }).catch(() => {})
     return () => { cancelled = true }
   }, [])
 
@@ -131,7 +132,7 @@ export default function WorldMap({ onSelect, hot, onHot, cont, setCont }) {
 
   const moveTip = (e, c) => {
     const t = tipRef.current; if (!t) return
-    t.textContent = `${c.flag} ${c.name}`
+    t.textContent = c.name   // sin emoji: su bandera ya está en el pin
     t.style.left = e.clientX + 'px'
     t.style.top = e.clientY + 'px'
     t.style.display = 'block'

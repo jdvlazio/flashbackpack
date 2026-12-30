@@ -80,8 +80,6 @@ button:focus:not(:focus-visible) { outline: none; }
 .passport-flag:is(:hover, .hot) .pname { color: var(--accent) !important; }
 .passport-flag:is(:hover, .hot) .pflag { transform: translateY(-2px); box-shadow: 0 4px 9px rgba(0,0,0,0.5); }
 .passport-flag:is(:hover, .hot) .pflag-np { box-shadow: none; }
-.revisit { transition: fill 0.12s; }
-.passport-flag:is(:hover, .hot) .revisit { fill: var(--accent) !important; }
 
 /* Galería: filas justificadas (cada foto crece según su proporción) + blur-up */
 .g-inner { max-width: 1440px; margin: 0 auto; padding: 0 40px 96px; outline: none; }
@@ -205,7 +203,7 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
 }
 
 /* Cambiar este número da un nombre nuevo al CSS publicado (2026-12-30: había copias dañadas en caché). */
-:root { --css-rev: 3; }
+:root { --css-rev: 4; }
 
 .g-over { animation: gfade 0.2s ease; }
 .g-over { animation-duration: 0.36s; }
@@ -234,3 +232,19 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
 @media (min-width: 769px) {
   #flashback-map > svg { -webkit-mask-image: linear-gradient(#000 calc(100% - 140px), transparent); mask-image: linear-gradient(#000 calc(100% - 140px), transparent); }
 }
+
+/* Entrada: primero el título; banderas y mapa entran juntos, ya completos */
+.stats p { transition: opacity 0.6s ease; } .stats.wait p { opacity: 0; }
+.boot :is(#sidebar, #map-wrapper) { opacity: 0; }
+.booted #map-wrapper { animation: lbin 0.9s ease backwards; }
+.booted .pcont { animation: enter 0.8s cubic-bezier(0.16,1,0.3,1) backwards; }
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+/* Siguiente país sin corte */
+.g-over.g-came { animation: none; }
+.fly-next { position: fixed; z-index: 1001; transform-origin: 0 0; border-radius: 2px; pointer-events: none; }
+/* Nombre en el mapa, sin caja */
+.map-tip { background: none; border: 0; padding: 0; font: 700 22px/1 var(--font-display); letter-spacing: -0.02em; transform: translate(-50%, -190%); text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg), 0 1px 2px var(--bg); }
+/* Lista: bandera más grande, nombre y año */
+.pflag { width: 62px; height: 45px; } .pname { font-size: 13px; } .pyear { font-size: 12px; }
+@media (max-width: 768px) { .pflag { width: 60px; height: 44px; } }
+.zoomed :is(.lb-cap, .lb-strip, .lb-nav) { opacity: 0; pointer-events: none; }

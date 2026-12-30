@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { VISITED } from '../data/countries.js'
 import { TOTAL_PHOTOS } from '../data/photos.js'
+import { cap } from '../lib/boot.js'
+
 
 // Países y continentes se derivan de los datos (coinciden siempre con el mapa
 // y el pasaporte). El total de fotos se pide a /stats (conteo REAL en Cloudinary);
@@ -16,12 +18,16 @@ export default function Stats() {
     return TOTAL_PHOTOS
   })
 
+  // La línea espera al conteo real (tope 1,5 s): el número no cambia a la vista.
+  const [known, setKnown] = useState(false)
+
   useEffect(() => {
+    cap.then(() => setKnown(true))
     fetch('/stats')
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (d && typeof d.photos === 'number' && d.photos > 0) {
-          setPhotos(d.photos)
+          setPhotos(d.photos); setKnown(true)
           try { localStorage.setItem('fb_photos', String(d.photos)) } catch { /* ignore */ }
         }
       })
@@ -29,7 +35,7 @@ export default function Stats() {
   }, [])
 
   return (
-    <div className="stats">
+    <div className={`stats${known ? '' : ' wait'}`}>
       <p>
         {totalC} países <span>·</span> {conts} continentes <span>·</span> {photos} fotos
       </p>

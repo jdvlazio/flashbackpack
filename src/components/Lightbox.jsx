@@ -103,12 +103,12 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
     if (moved.current) { moved.current = false; return }
     if (zoom) { setZoom(null); setPan({ x: 0, y: 0 }); return }
     const r = e.currentTarget.getBoundingClientRect()
-    setZoom({ ox: ((e.clientX - r.left) / r.width) * 100, oy: ((e.clientY - r.top) / r.height) * 100 })
+    setZoom({ ox: ((e.clientX - r.left) / r.width) * 100, oy: ((e.clientY - r.top) / r.height) * 100, k: 2.4 })
   }
   const down = e => { moved.current = false; if (zoom) { e.preventDefault(); drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y } } }
   const move = e => {
     wake()
-    if (!drag.current) return
+    if (!drag.current || pinch.current) return
     const dx = e.clientX - drag.current.x, dy = e.clientY - drag.current.y
     if (Math.abs(dx) + Math.abs(dy) > 4) moved.current = true
     setPan({ x: drag.current.px + dx, y: drag.current.py + dy })
@@ -116,12 +116,44 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
   const end = () => { drag.current = null }
   // La foto sigue el dedo: de lado arrastra también a la vecina; hacia abajo cierra.
   const setDrag = (x, y) => { const s = ref.current.style; s.setProperty('--dx', `${x}px`); s.setProperty('--dy', `${y}px`); s.setProperty('--away', Math.min(1, Math.abs(y) / 400)) }
+  // Pellizco: la foto crece desde el punto entre los dedos y se mueve con ellos.
+  const pinch = useRef(null)
+  const mid = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) })
+  const pinchStart = e => {
+    const el = ref.current.querySelector('.lb-img.in')
+    if (!el || busy.current) return
+    ref.current.classList.remove('drag'); setDrag(0, 0); setFirst(null)
+    const m = mid(e.touches), z = zoom || { ox: ((m.x - el.offsetLeft) / el.offsetWidth) * 100, oy: ((m.y - el.offsetTop) / el.offsetHeight) * 100, k: 1 }
+    const o = { x: el.offsetLeft + el.offsetWidth * z.ox / 100, y: el.offsetTop + el.offsetHeight * z.oy / 100 }
+    drag.current = null
+    pinch.current = { d: m.d, k: z.k, z, o, el, cx: (m.x - pan.x - o.x) / z.k, cy: (m.y - pan.y - o.y) / z.k }
+  }
+  // Que la foto no se despegue de la pantalla: cubre el ancho/alto o queda centrada.
+  const hold = (x, y, k, o, el) => {
+    const one = (v, o1, start, size, view) => {
+      const a = o1 - k * (o1 - start), s = size * k   // borde inicial sin desplazar
+      return s <= view ? (view - s) / 2 - a : Math.min(-a, Math.max(view - s - a, v))
+    }
+    return { x: one(x, o.x, el.offsetLeft, el.offsetWidth, innerWidth), y: one(y, o.y, el.offsetTop, el.offsetHeight, innerHeight) }
+  }
+  const pinchMove = e => {
+    const p = pinch.current, m = mid(e.touches), k = Math.min(5, Math.max(0.7, p.k * m.d / p.d))
+    p.last = { k, x: m.x - p.o.x - k * p.cx, y: m.y - p.o.y - k * p.cy }
+    setZoom({ ...p.z, k }); setPan({ x: p.last.x, y: p.last.y })
+  }
+  const pinchEnd = () => {
+    const p = pinch.current; pinch.current = null
+    if (!p.last) return
+    if (p.last.k < 1.15) { setZoom(null); setPan({ x: 0, y: 0 }); return }
+    setPan(hold(p.last.x, p.last.y, p.last.k, p.o, p.el))
+  }
   const touchStart = e => {
     wake()
-    if (e.touches.length > 1) { touch.current = null; return }
+    if (e.touches.length > 1) { touch.current = null; if (e.touches.length === 2) pinchStart(e); return }
     if (!zoom && !busy.current) { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), axis: null }; if (shown) setFirst(null) }
   }
   const touchMove = e => {
+    if (pinch.current) { if (e.touches.length > 1) pinchMove(e); return }
     const t = touch.current
     if (!t || !shown) return
     const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y
@@ -135,6 +167,7 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
     setTimeout(() => { busy.current = false; then && then() }, still() ? 0 : 320)
   }
   const touchEnd = e => {
+    if (pinch.current) { if (e.touches.length < 2) pinchEnd(); return }
     if (zoom || !touch.current) return
     const dx = e.changedTouches[0].clientX - touch.current.x, dy = e.changedTouches[0].clientY - touch.current.y
     const { axis, t } = touch.current
@@ -164,7 +197,7 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
 
   return (
     <div ref={ref} role="dialog" aria-modal="true" aria-label="Visor de imagen" tabIndex={-1}
-      className={`lb-overlay${idle ? ' idle' : ''}`} onClick={() => close()}
+      className={`lb-overlay${idle ? ' idle' : ''}${zoom && zoom.k > 1.15 ? ' zoomed' : ''}`} onClick={() => close()}
       onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onPointerMove={move} onPointerUp={end} onPointerLeave={end}>
       <div className="lb-bg" />
       {ar && (
@@ -177,7 +210,7 @@ export default function Lightbox({ lightbox, photos, country, onClose, onPrev, o
         return (
           <img key={p.u} src={src(p)} alt={on ? `${country?.name || ''} — foto ${i + 1} de ${photos.length}` : ''}
             draggable={false} className={`lb-img ${cls(p)}`} onClick={toggleZoom} onPointerDown={down}
-            style={on && zoom ? { transform: `translate(${pan.x}px,${pan.y}px) scale(2.4)`, transformOrigin: `${zoom.ox}% ${zoom.oy}%`, cursor: 'grab', transition: drag.current ? 'none' : undefined } : undefined} />
+            style={on && zoom ? { transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom.k})`, transformOrigin: `${zoom.ox}% ${zoom.oy}%`, cursor: 'grab', transition: drag.current || pinch.current ? 'none' : undefined } : undefined} />
         )
       })}
       <button className="lb-ui lb-close" onClick={stop(() => close())} aria-label="Cerrar visor"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
