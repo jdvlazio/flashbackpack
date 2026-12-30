@@ -184,3 +184,6 @@ button.lb-ui { background: none; border: 0; cursor: pointer; display: grid; plac
 @media (prefers-reduced-motion: reduce) {
   .gphoto, .lb-overlay, .lb-img { animation-delay: 0s !important; } .gphoto, .lb-overlay, .lb-img { animation-duration: 1ms !important; transition: none !important; }
 }
+
+/* Cambiar este número da un nombre nuevo al CSS publicado (2026-12-30: había copias dañadas en caché). */
+:root { --css-rev: 2; }
